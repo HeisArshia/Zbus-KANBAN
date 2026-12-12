@@ -126,6 +126,7 @@ var I18N = {
     delOk:'این ستون حذف شود؟', lastCol:'آخرین ستون را نمی‌توان حذف کرد',
     newCard:'کارت جدید', title:'عنوان', notes:'توضیحات', priority:'اولویت',
     file:'فایل هدف', none:'— بدون فایل —', titleReq:'یک عنوان وارد کنید', edit:'ویرایش',
+    copyAi:'کپی برای AI', aiCopied:'کپی شد ✓',
     details:'جزئیات کارت', moveTo:'انتقال به ستون', checklist:'چک‌لیست', addSub:'افزودن', subPh:'زیرکار جدید...',
     delCard:'حذف کارت', delCardQ:'این کارت حذف شود؟', closeBtn:'بستن',
     backup:'پشتیبان‌گیری و تنظیمات', backupHint:'متن زیر را کپی کنید یا فایل بگیرید. برای بازیابی، JSON را اینجا بچسبانید و «بازیابی» را بزنید.',
@@ -147,6 +148,7 @@ var I18N = {
     delOk:'Delete this field?', lastCol:'You cannot delete the last field',
     newCard:'New card', title:'Title', notes:'Notes', priority:'Priority',
     file:'Target file', none:'— No file —', titleReq:'Enter a title', edit:'Edit',
+    copyAi:'Copy AI', aiCopied:'Copied ✓',
     details:'Card details', moveTo:'Move to field', checklist:'Checklist', addSub:'Add', subPh:'New sub-task...',
     delCard:'Delete card', delCardQ:'Delete this card?', closeBtn:'Done',
     backup:'Backup & settings', backupHint:'Copy the text below or download it. To restore, paste a backup JSON here and tap Import.',
@@ -291,7 +293,12 @@ function cardHTML(card){
     + (card.notes ? '<p dir="auto" class="clamp2 mt-1 text-xs leading-5 text-slate-500">'+esc(card.notes)+'</p>' : '')
     + '<div class="mt-2 flex flex-wrap items-center gap-1.5">'+files
     + (subs.length ? '<span class="num ms-auto text-[11px] text-slate-500">☑ '+fa2(subDone)+'/'+fa2(subs.length)+'</span>' : '')
-    + '</div></article>';
+        + '<div class="mt-2 flex flex-wrap items-center gap-1.5">'+files
+    + '<div class="ms-auto flex items-center gap-2">'
+    + (subs.length ? '<span class="num text-[11px] text-slate-500">☑ '+fa2(subDone)+'/'+fa2(subs.length)+'</span>' : '')
+    + '<button type="button" data-copyai="'+esc(card.id)+'" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 active:bg-slate-200">'+esc(t.copyAi)+'</button>'
+    + '</div></div></article>';
+
 }
 
 function renderBoard(){
@@ -477,7 +484,8 @@ function paintCard(focusSel){
     html += '<div class="flex gap-2"><button data-act="cancel" class="inp text-center text-sm font-semibold">'+esc(t.cancel)+'</button>'
       + '<button data-act="savecard" class="w-full rounded-xl py-2 text-sm font-semibold text-white" style="background:#0f3b1f">'+esc(t.save)+'</button></div>';
   }else{
-    html += '<div class="flex gap-2"><button data-act="delcard" class="shrink-0 rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 active:bg-red-100">'+esc(t.delCard)+'</button>'
+    html += '<button type="button" data-act="copyai" class="mb-2 w-full rounded-xl border border-emerald-700/30 bg-emerald-50 py-2 text-sm font-semibold text-emerald-900 active:bg-emerald-100">'+esc(t.copyAi)+'</button>'
+      + '<div class="flex gap-2"><button data-act="delcard" class="shrink-0 rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 active:bg-red-100">'+esc(t.delCard)+'</button>'
       + '<button data-act="cancel" class="w-full rounded-xl py-2 text-sm font-semibold text-white" style="background:#0f3b1f">'+esc(t.closeBtn)+'</button></div>';
   }
   openSheet(html);
@@ -504,6 +512,7 @@ function cardAct(act, b){
   if(act === 'subtoggle'){ var s1 = c.subs[+b.getAttribute('data-i')]; if(s1) s1.done = !s1.done; persist(); paintCard(); return true; }
   if(act === 'subdel'){ c.subs.splice(+b.getAttribute('data-i'),1); persist(); paintCard(); return true; }
   if(act === 'subadd'){ addSub(); return true; }
+  if(act === 'copyai'){ copyCardAi(c.id, b); return true; }
   if(act === 'delcard'){
     if(!confirm(t.delCardQ)) return true;
     var f2 = findCard(c.id);
@@ -555,6 +564,61 @@ function copyText(txt){
     navigator.clipboard.writeText(txt).then(function(){ toast(T().copied); }, fallback);
   }else fallback();
 }
+
+function buildAiPrompt(card, col){
+  var t = T();
+  var files = (card.files && card.files.length) ? card.files.join(', ') : t.none;
+  var subs = (card.subs && card.subs.length)
+    ? card.subs.map(function(s){
+        return '- [' + (s.done ? 'x' : ' ') + '] ' + (s.text || '');
+      }).join('\n')
+    : '- None';
+
+  return [
+    '# Task: ' + (card.title || ''),
+    '- **ID:** ' + (card.id || ''),
+    '- **Column / Phase:** ' + (col && col.title ? col.title : ''),
+    '- **Priority:** ' + (card.priority || 'Medium'),
+    '- **Files:** ' + files,
+    '',
+    '## Notes & Requirements',
+    (card.notes || '').trim() || 'No notes provided.',
+    '',
+    '## Checklist / Subtasks',
+    subs,
+    '',
+    '## Instructions for AI',
+    '1. Implement the task cleanly across the listed target files.',
+    '2. Preserve existing functionality, RTL/Persian copy, and UI styling.',
+    '3. Explain what was changed and how to verify it.'
+  ].join('\n');
+}
+
+function copyCardAi(cardId, btnEl){
+  var found = findCard(cardId);
+  if(!found) return;
+  var prompt = buildAiPrompt(found.card, found.col);
+
+  function showCopied(){
+    toast(T().aiCopied);
+    if(!btnEl) return;
+    var orig = btnEl.textContent;
+    btnEl.textContent = T().aiCopied;
+    setTimeout(function(){ btnEl.textContent = orig; }, 1400);
+  }
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(prompt).then(showCopied, function(){
+      copyText(prompt);
+      showCopied();
+    });
+  }else{
+    copyText(prompt);
+    showCopied();
+  }
+}
+
+  
 
 function downloadJSON(){
   try{
@@ -665,6 +729,8 @@ $('sheet').addEventListener('click', function(e){
 });
 
 $('board').addEventListener('click', function(e){
+    var cai = e.target.closest('[data-copyai]');
+  if(cai){ copyCardAi(cai.getAttribute('data-copyai'), cai); return; }
   var ed = e.target.closest('[data-edit]');
   if(ed){ colSheet(ed.getAttribute('data-edit')); return; }
   var ac = e.target.closest('[data-addcard]');
