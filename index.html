@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3b1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='110'%20fill='%230f3b1f'/%3E%3Ctext%20x='256'%20y='350'%20font-family='Arial,sans-serif'%20font-size='300'%20font-weight='700'%20fill='%23fff'%20text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='110'%20fill='%230f3b1f'/%3E%3Ctext%20x='256'%20y='350'%20font-family='Arial,sans-serif'%20font-size='300'%20font-weight='700'%20fill='%23fff'%20text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ZBUS Board">
+<title>ZBUS Board | بورد زی‌بس</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<style>
+  html,body{height:100%}
+  body{font-family:Vazirmatn,system-ui,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;overscroll-behavior-x:none}
+  .num{font-variant-numeric:tabular-nums}
+  #board{scroll-padding-inline:12px;-webkit-overflow-scrolling:touch}
+  #board::-webkit-scrollbar,#pills::-webkit-scrollbar{display:none}
+  #board,#pills{scrollbar-width:none}
+  .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .col-body{max-height:calc(100dvh - 300px);overflow-y:auto;min-height:64px}
+  article[data-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+  .zb-ghost{opacity:.35;background:#d1fae5!important;border-style:dashed!important}
+  .zb-chosen{box-shadow:0 8px 24px rgba(15,59,31,.25)}
+  .zb-drag{opacity:.95!important;transform:rotate(2deg);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+  @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  #sheetPanel{animation:up .18s ease-out}
+  .inp{width:100%;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;padding:8px 12px;font-size:14px;outline:none}
+  html.dark{color-scheme:dark}
+  html.dark body{background:#0b1220;color:#e2e8f0}
+  html.dark .bg-white{background:#111827!important}
+  html.dark .bg-white\/70{background:rgba(17,24,39,.7)!important}
+  html.dark .bg-slate-50,html.dark .bg-slate-100{background:#1e293b!important}
+  html.dark .bg-slate-200\/60{background:#162033!important}
+  html.dark .bg-slate-200{background:#334155!important}
+  html.dark .border-slate-200,html.dark .border-slate-300,html.dark .border-slate-400{border-color:#334155!important}
+  html.dark .text-slate-400,html.dark .text-slate-500,html.dark .text-slate-600,html.dark .text-slate-700{color:#94a3b8!important}
+  html.dark .bg-red-50{background:#3b1d1d!important}
+  html.dark .bg-red-100{background:#4c1d1d!important}
+  html.dark .text-red-700,html.dark .text-red-600{color:#fca5a5!important}
+  html.dark .bg-amber-100{background:#4a3410!important}
+  html.dark .text-amber-700{color:#fcd34d!important}
+  html.dark .inp{background:#1e293b;border-color:#334155;color:#e2e8f0}
+  html.dark [style*="background:#f8fafc"],html.dark [style*="background:#fff;"]{background:#1e293b!important;color:#cbd5e1!important;border-color:#475569!important}
+  html.dark .zb-ghost{background:#064e3b!important}
+  #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+  #toast.on{opacity:1}
+  .inp:focus{border-color:#15803d;box-shadow:0 0 0 3px rgba(21,128,61,.2)}
+</style>
+</head>
+<body>
+
+<header class="sticky top-0 z-20 text-white shadow-md" style="background:#0f3b1f;padding-top:env(safe-area-inset-top,0px)">
+  <div class="flex items-center justify-between gap-3 px-4 pt-3">
+    <div class="min-w-0">
+      <div class="text-lg font-bold leading-tight">ZBUS <span class="font-normal opacity-80">زی‌بس</span></div>
+      <div id="subtitle" class="text-xs opacity-70 truncate"></div>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+      <button id="themeBtn" class="rounded-full border border-white/40 px-3 py-1 text-sm active:bg-white/20" aria-label="Theme">☾</button>
+      <button id="backupBtn" class="rounded-full border border-white/40 px-3 py-1 text-sm active:bg-white/20" aria-label="Backup">⚙</button>
+      <button id="langBtn" class="rounded-full border border-white/40 px-3 py-1 text-sm font-semibold active:bg-white/20" aria-label="Language">EN</button>
+    </div>
+  </div>
+  <div class="px-4 pb-3 pt-2">
+    <div class="flex items-center justify-between text-xs mb-1">
+      <span id="progressLabel" class="num"></span>
+      <span id="progressPct" class="num font-semibold"></span>
+    </div>
+    <div class="h-2 rounded-full bg-white/20 overflow-hidden">
+      <div id="progressBar" class="h-full rounded-full bg-emerald-400 transition-all duration-300" style="width:0%"></div>
+    </div>
+  </div>
+</header>
+
+<section class="bg-white border-b border-slate-200 px-3 py-2 space-y-2">
+  <input id="search" type="search" dir="auto" class="inp">
+  <div class="flex gap-2">
+    <select id="fPrio" class="inp w-1/2"></select>
+    <select id="fFile" class="inp w-1/2"></select>
+  </div>
+  <div id="pills" class="flex gap-2 overflow-x-auto pb-1"></div>
+</section>
+
+<main id="board" class="flex gap-3 overflow-x-auto snap-x snap-mandatory px-3 py-3"></main>
+
+<div id="sheet" class="hidden fixed inset-0 z-50 flex items-end bg-black/40">
+  <div id="sheetPanel" class="mx-auto w-full max-w-lg rounded-t-3xl bg-white p-4 shadow-2xl" style="max-height:88dvh;overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))">
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+var KEY = 'zbus_pm_board_v1';
+var FILES = ['index.html','driver.html','editor.html','data.js','api.php','Infra'];
+var PRIOS = ['High','Medium','Low'];
+var COLORS = ['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#0f3b1f','#64748b'];
+var PRIO_STYLE = {
+  High:   {bar:'#ef4444', badge:'bg-red-100 text-red-700'},
+  Medium: {bar:'#f59e0b', badge:'bg-amber-100 text-amber-700'},
+  Low:    {bar:'#94a3b8', badge:'bg-slate-200 text-slate-600'}
+};
+
+var I18N = {
+  fa: {
+    sub:'برنامه‌ریزی و چک‌لیست قبل از انتشار', search:'جستجوی کارت‌ها...',
+    allPrio:'همه اولویت‌ها', allFiles:'همه فایل‌ها',
+    High:'فوری', Medium:'متوسط', Low:'عادی',
+    tasks:'کار انجام شده', empty:'کارتی پیدا نشد', langBtn:'EN',
+    addField:'+ افزودن ستون', addCard:'+ افزودن کارت',
+    newField:'ستون جدید', editField:'ویرایش ستون', name:'نام ستون', color:'رنگ',
+    countsDone:'کارت‌های این ستون «انجام‌شده» حساب شوند',
+    earlier:'جابجایی به قبل', later:'جابجایی به بعد', del:'حذف ستون',
+    save:'ذخیره', cancel:'انصراف', nameReq:'یک نام وارد کنید',
+    delConfirm:'این ستون کارت دارد. ستون و همه کارت‌هایش حذف شود؟',
+    delOk:'این ستون حذف شود؟', lastCol:'آخرین ستون را نمی‌توان حذف کرد',
+    newCard:'کارت جدید', title:'عنوان', notes:'توضیحات', priority:'اولویت',
+    file:'فایل هدف', none:'— بدون فایل —', titleReq:'یک عنوان وارد کنید', edit:'ویرایش',
+    details:'جزئیات کارت', moveTo:'انتقال به ستون', checklist:'چک‌لیست', addSub:'افزودن', subPh:'زیرکار جدید...',
+    delCard:'حذف کارت', delCardQ:'این کارت حذف شود؟', closeBtn:'بستن',
+    backup:'پشتیبان‌گیری و تنظیمات', backupHint:'متن زیر را کپی کنید یا فایل بگیرید. برای بازیابی، JSON را اینجا بچسبانید و «بازیابی» را بزنید.',
+    copy:'کپی پشتیبان', copied:'کپی شد ✓', download:'دانلود فایل JSON', impText:'بازیابی از متن', impFile:'بازیابی از فایل',
+    reset:'بازگشت به نقشه‌راه پیش‌فرض ZBUS', resetQ:'همه تغییرات پاک و نقشه‌راه پیش‌فرض بازگردانده شود؟',
+    importQ:'بورد فعلی با این پشتیبان جایگزین شود؟', badJson:'JSON معتبر نیست', imported:'بازیابی شد ✓', resetDone:'بازنشانی شد ✓', saved:'فایل آماده شد ✓'
+  },
+  en: {
+    sub:'Project board & pre-launch checklist', search:'Search cards...',
+    allPrio:'All priorities', allFiles:'All files',
+    High:'High', Medium:'Medium', Low:'Low',
+    tasks:'tasks completed', empty:'No cards found', langBtn:'FA',
+    addField:'+ Add Field', addCard:'+ Add Card',
+    newField:'New field', editField:'Edit field', name:'Field name', color:'Color',
+    countsDone:'Cards in this field count as completed',
+    earlier:'Move earlier', later:'Move later', del:'Delete field',
+    save:'Save', cancel:'Cancel', nameReq:'Enter a name',
+    delConfirm:'This field has cards. Delete the field and all its cards?',
+    delOk:'Delete this field?', lastCol:'You cannot delete the last field',
+    newCard:'New card', title:'Title', notes:'Notes', priority:'Priority',
+    file:'Target file', none:'— No file —', titleReq:'Enter a title', edit:'Edit',
+    details:'Card details', moveTo:'Move to field', checklist:'Checklist', addSub:'Add', subPh:'New sub-task...',
+    delCard:'Delete card', delCardQ:'Delete this card?', closeBtn:'Done',
+    backup:'Backup & settings', backupHint:'Copy the text below or download it. To restore, paste a backup JSON here and tap Import.',
+    copy:'Copy backup', copied:'Copied ✓', download:'Download JSON file', impText:'Import from text', impFile:'Import from file',
+    reset:'Reset to default ZBUS roadmap', resetQ:'Erase all changes and restore the default roadmap?',
+    importQ:'Replace the current board with this backup?', badJson:'Invalid backup JSON', imported:'Imported ✓', resetDone:'Reset done ✓', saved:'File ready ✓'
+  }
+};
+
+function C(id,title,color,isDone,cards){return {id:id,title:title,color:color,done:!!isDone,cards:cards};}
+var uid = 0;
+function K(title,prio,files,notes,subs){
+  uid++;
+  return {id:'c'+uid, title:title, priority:prio, files:files, notes:notes, subs:subs||[]};
+}
+
+function makeDefault(){
+  uid = 0;
+  return {
+    v:1, lang:'fa',
+    columns:[
+      C('f1','Phase 1: Pre-Launch Must-Haves | پیش از انتشار','#ef4444',false,[
+        K('Fix typos in data.js & duplicate script in driver.html','High',['data.js','driver.html'],'Fix "پارکنیگ" → "پارکینگ" and "ایانمنش" → "ایرانمنش". Remove duplicate trailing apiInfo snippet at bottom of driver.html.'),
+        K('Harden api.php PIN, CORS & rate limit','High',['api.php'],'Change DRIVER_PIN from 1234 (support Render env var), restrict Access-Control-Allow-Origin to the GitHub Pages URL, and rate-limit wrong PIN attempts.'),
+        K('Render free-tier cold-start UX + cron keep-alive','High',['index.html','Infra'],'Show "سرور در حال بیدار شدن است (۳۰–۶۰ ثانیه)..." when the first API fetch takes >3s. Set up a free external cron ping during campus hours (07:00–20:00).'),
+        K('Hide public ویرایشگر link on student map','Medium',['index.html'],'Remove the visible editor button from the header. Open editor.html via direct URL or a 5-tap secret gesture on the ZBUS logo.'),
+        K('Add confirmation before driver ends trip (پایان سفر)','High',['driver.html'],'Prevent accidental trip termination on bumpy roads with a confirm prompt/sheet.')
+      ]),
+      C('f2','Phase 2: UX & Map Polish | بهبود نقشه و تجربه کاربری','#f59e0b',false,[
+        K('Interactive tap-on-map picker in editor.html','High',['editor.html'],'Embed a Leaflet map so admins tap to set stop/place coordinates and draw route polylines instead of typing lat, lng. Add pre-download validation warnings.'),
+        K('Passenger "Locate Me" & nearest stop button','Medium',['index.html'],'Add a "مکان من" button showing the student GPS dot and walking distance/time to the nearest stop.'),
+        K('Route name badges, bus direction arrow & tabular ETA digits','Medium',['index.html'],'Show route labels on map lines, heading arrows on bus pins, and font-variant-numeric: tabular-nums so countdowns do not jitter.'),
+        K('RTL arrow & copy consistency + system freshness check','Low',['index.html','driver.html'],'Standardize "ایستگاه" / "در حال رسیدن", verify RTL arrows (←), and make sure timestamps are clear.'),
+        K('Service Worker (sw.js) for instant app-shell loading','Medium',['Infra'],'Cache HTML/logo/manifest for fast opens on weak campus mobile data, with an offline banner.')
+      ]),
+      C('f3','Phase 3: Scale & Future | توسعه و مقیاس','#3b82f6',false,[
+        K('Split large inline scripts into modular .js files','Medium',['index.html'],'Separate live.js, planner.js and map.js as features grow while staying zero-build.'),
+        K('Per-driver PINs & driver identification','Medium',['api.php','driver.html'],'Map individual PINs to driver names in api.php so access can be revoked per driver.'),
+        K('Bus frequency / timetable fallback (هر ۱۵ دقیقه)','Low',['data.js','index.html'],'Show the expected headway when no live driver is online.'),
+        K('Dark mode for passenger & night theme for driver','Low',['index.html','driver.html'],'Toggleable dark UI + dark map tiles for night rides.'),
+        K('Pre-compile static tailwind.css before full campus launch','Low',['Infra'],'Replace the runtime Tailwind CDN script with a tiny static CSS file once the UI stabilizes.')
+      ]),
+      C('f4','Done ✅ | انجام شده','#10b981',true,[
+        K('Core map, Voyager tiles, splash screen & PWA manifest','Low',['index.html'],''),
+        K('Live PHP relay (api.php) with flock() & serverTime sync','Low',['api.php'],''),
+        K('Driver GPS panel with Wake Lock & throttled sync','Low',['driver.html'],''),
+        K('Moovit-style Trip Planner with walk/ride/transfer legs','Low',['index.html'],'')
+      ])
+    ]
+  };
+}
+
+var state = load();
+var filters = {q:'', prio:'', file:''};
+var pickColor = COLORS[3];
+var sortables = [];
+var lastDrag = 0;
+
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+      var b = JSON.parse(raw);
+      if(b && Array.isArray(b.columns)) return b;
+    }
+  }catch(e){}
+  var d = makeDefault();
+  save(d);
+  return d;
+}
+function save(b){
+  try{ localStorage.setItem(KEY, JSON.stringify(b || state)); }catch(e){}
+}
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function T(){ return I18N[state.lang] || I18N.fa; }
+function fa2(n){ return state.lang === 'fa' ? Number(n).toLocaleString('fa-IR') : String(n); }
+function newId(p){ return p + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36); }
+function findCol(id){
+  for(var i=0;i<state.columns.length;i++) if(state.columns[i].id === id) return i;
+  return -1;
+}
+
+function applyLang(){
+  var t = T();
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = state.lang === 'fa' ? 'rtl' : 'ltr';
+  $('subtitle').textContent = t.sub;
+  $('langBtn').textContent = t.langBtn;
+  $('search').placeholder = t.search;
+  var p = $('fPrio'), f = $('fFile');
+  var pv = filters.prio, fv = filters.file;
+  p.innerHTML = '<option value="">'+esc(t.allPrio)+'</option>' + PRIOS.map(function(x){
+    return '<option value="'+x+'">'+esc(t[x])+'</option>';
+  }).join('');
+  f.innerHTML = '<option value="">'+esc(t.allFiles)+'</option>' + FILES.map(function(x){
+    return '<option value="'+x+'">'+esc(x)+'</option>';
+  }).join('');
+  p.value = pv; f.value = fv;
+}
+
+function matches(card){
+  if(filters.prio && card.priority !== filters.prio) return false;
+  if(filters.file && (card.files||[]).indexOf(filters.file) < 0) return false;
+  if(filters.q){
+    var hay = ((card.title||'')+' '+(card.notes||'')).toLowerCase();
+    if(hay.indexOf(filters.q.toLowerCase()) < 0) return false;
+  }
+  return true;
+}
+
+function renderProgress(){
+  var total = 0, done = 0;
+  state.columns.forEach(function(c){
+    total += c.cards.length;
+    if(c.done) done += c.cards.length;
+  });
+  var pct = total ? Math.round(done/total*100) : 0;
+  $('progressLabel').textContent = fa2(done)+' / '+fa2(total)+' '+T().tasks;
+  $('progressPct').textContent = fa2(pct)+(state.lang === 'fa' ? '٪' : '%');
+  $('progressBar').style.width = pct+'%';
+}
+
+function cardHTML(card){
+  var t = T();
+  var st = PRIO_STYLE[card.priority] || PRIO_STYLE.Low;
+  var subs = card.subs || [];
+  var subDone = subs.filter(function(s){ return s.done; }).length;
+  var files = (card.files||[]).map(function(f){
+    return '<span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600" dir="ltr">'+esc(f)+'</span>';
+  }).join('');
+  return '<article data-id="'+esc(card.id)+'" class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" style="border-inline-start:4px solid '+st.bar+'">'
+    + '<div class="flex items-start justify-between gap-2">'
+    +   '<h3 dir="auto" class="text-sm font-semibold leading-6 flex-1">'+esc(card.title)+'</h3>'
+    +   '<span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold '+st.badge+'">'+esc(t[card.priority]||card.priority)+'</span>'
+    + '</div>'
+    + (card.notes ? '<p dir="auto" class="clamp2 mt-1 text-xs leading-5 text-slate-500">'+esc(card.notes)+'</p>' : '')
+    + '<div class="mt-2 flex flex-wrap items-center gap-1.5">'+files
+    + (subs.length ? '<span class="num ms-auto text-[11px] text-slate-500">☑ '+fa2(subDone)+'/'+fa2(subs.length)+'</span>' : '')
+    + '</div></article>';
+}
+
+function renderBoard(){
+  sortables.forEach(function(s){ try{ s.destroy(); }catch(e){} });
+  sortables = [];
+  var t = T();
+  var board = $('board'), pills = $('pills');
+  var sx = board.scrollLeft;
+  board.innerHTML = state.columns.map(function(col){
+    var shown = col.cards.filter(matches);
+    var body = shown.length
+      ? shown.map(cardHTML).join('')
+      : '<div class="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400">'+esc(t.empty)+'</div>';
+    return '<section id="col-'+esc(col.id)+'" class="snap-start shrink-0 w-[85vw] max-w-[360px] rounded-2xl bg-slate-200/60 p-2">'
+      + '<div class="mb-2 flex items-center gap-2 px-1">'
+      +   '<span class="h-3 w-3 shrink-0 rounded-full" style="background:'+esc(col.color)+'"></span>'
+      +   '<h2 dir="auto" data-edit="'+esc(col.id)+'" class="flex-1 cursor-pointer text-sm font-bold leading-6">'+esc(col.title)+'</h2>'
+      +   '<span class="num rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600">'+fa2(shown.length)+'</span>'
+      +   '<button data-edit="'+esc(col.id)+'" class="rounded-full bg-white px-2 py-0.5 text-sm text-slate-600 active:bg-slate-100" aria-label="'+esc(t.edit)+'">✎</button>'
+      + '</div>'
+      + '<button data-addcard="'+esc(col.id)+'" class="mb-2 w-full rounded-xl border border-dashed border-slate-400 bg-white/70 py-2 text-sm font-semibold text-slate-700 active:bg-white">'+esc(t.addCard)+'</button>'
+      + '<div class="col-body space-y-2" data-col="'+esc(col.id)+'">'+body+'</div>'
+      + '</section>';
+  }).join('')
+  + '<section class="snap-start shrink-0 w-[60vw] max-w-[260px]"><button data-addcol="1" class="w-full rounded-2xl border-2 border-dashed border-slate-400 py-6 text-sm font-semibold text-slate-600 active:bg-white">'+esc(t.addField)+'</button></section>';
+  board.scrollLeft = sx;
+
+  pills.innerHTML = '<button data-addcol="1" class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-white active:opacity-80" style="background:#0f3b1f">'+esc(t.addField)+'</button>'
+  + state.columns.map(function(col){
+    var parts = col.title.split('|');
+    var short = (parts.length > 1 ? parts[state.lang === 'fa' ? 1 : 0] : col.title) || col.title;
+    return '<button data-jump="'+esc(col.id)+'" class="shrink-0 flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium active:bg-slate-100">'
+      + '<span class="h-2 w-2 rounded-full" style="background:'+esc(col.color)+'"></span>'
+      + '<span dir="auto">'+esc(short.trim())+'</span></button>';
+  }).join('');
+  initSortable();
+}
+
+function moveCard(id, fromId, toId, nextId){
+  var fi = findCol(fromId), ti = findCol(toId);
+  if(fi < 0 || ti < 0) return;
+  var from = state.columns[fi].cards, k = -1, n;
+  for(n=0;n<from.length;n++) if(from[n].id === id){ k = n; break; }
+  if(k < 0) return;
+  var card = from.splice(k, 1)[0];
+  var to = state.columns[ti].cards, at = to.length;
+  if(nextId){
+    for(n=0;n<to.length;n++) if(to[n].id === nextId){ at = n; break; }
+  }
+  to.splice(at, 0, card);
+  save();
+}
+
+function initSortable(){
+  var board = $('board');
+  Array.prototype.forEach.call(document.querySelectorAll('.col-body'), function(el){
+    sortables.push(Sortable.create(el, {
+      group:'zbus-fields',
+      draggable:'article[data-id]',
+      delay:150,
+      delayOnTouchOnly:true,
+      touchStartThreshold:6,
+      animation:180,
+      ghostClass:'zb-ghost',
+      chosenClass:'zb-chosen',
+      dragClass:'zb-drag',
+      forceFallback:true,
+      fallbackOnBody:true,
+      fallbackTolerance:3,
+      scroll:true,
+      bubbleScroll:true,
+      scrollSensitivity:90,
+      scrollSpeed:14,
+      onStart:function(){ board.style.scrollSnapType = 'none'; },
+      onEnd:function(evt){
+        board.style.scrollSnapType = '';
+        lastDrag = Date.now();
+        var item = evt.item;
+        var nx = item.nextElementSibling;
+        var nextId = nx && nx.getAttribute('data-id') ? nx.getAttribute('data-id') : '';
+        moveCard(item.getAttribute('data-id'), evt.from.getAttribute('data-col'), evt.to.getAttribute('data-col'), nextId);
+        setTimeout(renderAll, 0);
+      }
+    }));
+  });
+}
+
+function applyTheme(){
+  document.documentElement.classList.toggle('dark', !!state.dark);
+  $('themeBtn').textContent = state.dark ? '☀' : '☾';
+  var m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', state.dark ? '#06210f' : '#0f3b1f');
+}
+function renderAll(){ applyLang(); applyTheme(); renderProgress(); renderBoard(); }
+
+/* ---------- Bottom sheet ---------- */
+function openSheet(html){ $('sheetBody').innerHTML = html; $('sheet').classList.remove('hidden'); }
+var cs = null;
+function closeSheet(){
+  $('sheet').classList.add('hidden'); $('sheetBody').innerHTML = '';
+  if(cs){ var was = cs; cs = null; if(!was.isNew) renderAll(); }
+}
+function findCard(id){
+  for(var i=0;i<state.columns.length;i++){
+    var cards = state.columns[i].cards;
+    for(var j=0;j<cards.length;j++) if(cards[j].id === id) return {col:state.columns[i], card:cards[j]};
+  }
+  return null;
+}
+
+function swatches(){
+  return COLORS.map(function(c){
+    var on = c === pickColor;
+    return '<button type="button" data-color="'+c+'" class="h-9 w-9 rounded-full" style="background:'+c+';outline:'+(on?'3px solid #0f172a':'0')+';outline-offset:2px" aria-label="'+c+'"></button>';
+  }).join('');
+}
+
+function colSheet(colId){
+  var t = T(), i = colId ? findCol(colId) : -1, col = i >= 0 ? state.columns[i] : null;
+  pickColor = col ? col.color : COLORS[3];
+  var rtl = state.lang === 'fa';
+  var html = '<h3 class="mb-3 text-base font-bold">'+esc(col ? t.editField : t.newField)+'</h3>'
+    + '<label class="mb-1 block text-xs text-slate-500">'+esc(t.name)+'</label>'
+    + '<input id="cName" dir="auto" class="inp mb-3" value="'+esc(col ? col.title : '')+'">'
+    + '<label class="mb-1 block text-xs text-slate-500">'+esc(t.color)+'</label>'
+    + '<div id="sw" class="mb-3 flex flex-wrap gap-3 px-1 py-1">'+swatches()+'</div>'
+    + '<label class="mb-4 flex items-center gap-2 text-sm"><input id="cDone" type="checkbox" class="h-4 w-4" '+(col && col.done ? 'checked' : '')+'><span>'+esc(t.countsDone)+'</span></label>';
+  if(col){
+    html += '<div class="mb-3 flex gap-2">'
+      + '<button data-act="earlier" class="inp text-center text-sm active:bg-slate-200" '+(i===0?'disabled style="opacity:.4"':'')+'>'+(rtl?'→ ':'← ')+esc(t.earlier)+'</button>'
+      + '<button data-act="later" class="inp text-center text-sm active:bg-slate-200" '+(i===state.columns.length-1?'disabled style="opacity:.4"':'')+'>'+esc(t.later)+(rtl?' ←':' →')+'</button></div>'
+      + '<button data-act="delcol" class="mb-3 w-full rounded-xl bg-red-50 py-2 text-sm font-semibold text-red-600 active:bg-red-100">'+esc(t.del)+'</button>';
+  }
+  html += '<div class="flex gap-2"><button data-act="cancel" class="inp text-center text-sm font-semibold">'+esc(t.cancel)+'</button>'
+    + '<button data-act="savecol" data-id="'+esc(colId||'')+'" class="w-full rounded-xl py-2 text-sm font-semibold text-white" style="background:#0f3b1f">'+esc(t.save)+'</button></div>';
+  openSheet(html);
+}
+
+function openCard(colId, cardId){
+  if(cardId){
+    var f = findCard(cardId); if(!f) return;
+    cs = {card:f.card, colId:f.col.id, isNew:false};
+  }else{
+    cs = {card:{id:newId('c'), title:'', notes:'', priority:'Medium', files:[], subs:[]}, colId:colId, isNew:true};
+  }
+  paintCard(cs.isNew ? '#kTitle' : '');
+}
+
+function paintCard(focusSel){
+  var t = T(), c = cs.card;
+  var html = '<h3 class="mb-3 text-base font-bold">'+esc(cs.isNew ? t.newCard : t.details)+'</h3>'
+    + '<label class="mb-1 block text-xs text-slate-500">'+esc(t.title)+'</label>'
+    + '<input id="kTitle" data-fld="title" dir="auto" class="inp mb-3" value="'+esc(c.title)+'">'
+    + '<label class="mb-1 block text-xs text-slate-500">'+esc(t.notes)+'</label>'
+    + '<textarea id="kNotes" data-fld="notes" dir="auto" rows="4" class="inp mb-3">'+esc(c.notes)+'</textarea>'
+    + '<label class="mb-1 block text-xs text-slate-500">'+esc(t.priority)+'</label>'
+    + '<div class="mb-3 flex gap-2">'+PRIOS.map(function(p){
+        var on = c.priority === p, st = PRIO_STYLE[p];
+        return '<button data-act="prio" data-v="'+p+'" class="w-1/3 rounded-xl border py-2 text-sm font-semibold" style="'+(on ? 'background:'+st.bar+';border-color:'+st.bar+';color:#fff' : 'background:#f8fafc;border-color:#cbd5e1;color:#334155')+'">'+esc(t[p])+'</button>';
+      }).join('')+'</div>'
+    + '<label class="mb-1 block text-xs text-slate-500">'+esc(t.file)+'</label>'
+    + '<div class="mb-3 flex flex-wrap gap-2" dir="ltr">'+FILES.map(function(f){
+        var on = c.files.indexOf(f) >= 0;
+        return '<button data-act="file" data-f="'+f+'" class="rounded-lg border px-2.5 py-1 text-xs font-medium" style="'+(on ? 'background:#0f3b1f;border-color:#0f3b1f;color:#fff' : 'background:#f8fafc;border-color:#cbd5e1;color:#334155')+'">'+esc(f)+'</button>';
+      }).join('')+'</div>';
+  if(!cs.isNew){
+    html += '<label class="mb-1 block text-xs text-slate-500">'+esc(t.moveTo)+'</label>'
+      + '<select id="kMove" data-fld="move" class="inp mb-3">'+state.columns.map(function(col){
+          return '<option value="'+esc(col.id)+'"'+(col.id === cs.colId ? ' selected' : '')+'>'+esc(col.title)+'</option>';
+        }).join('')+'</select>';
+  }
+  var done = c.subs.filter(function(x){ return x.done; }).length;
+  html += '<label class="mb-1 block text-xs text-slate-500">'+esc(t.checklist)+(c.subs.length ? ' <span class="num">('+fa2(done)+'/'+fa2(c.subs.length)+')</span>' : '')+'</label>'
+    + '<div class="mb-2 space-y-1">'+c.subs.map(function(x,i){
+        return '<div class="flex items-center gap-2 rounded-xl bg-slate-50 px-2 py-1">'
+          + '<button data-act="subtoggle" data-i="'+i+'" class="h-6 w-6 shrink-0 rounded-md border text-sm leading-none" style="'+(x.done ? 'background:#15803d;border-color:#15803d;color:#fff' : 'background:#fff;border-color:#94a3b8;color:transparent')+'">✓</button>'
+          + '<span dir="auto" class="flex-1 text-sm leading-6 '+(x.done ? 'text-slate-400 line-through' : '')+'">'+esc(x.text)+'</span>'
+          + '<button data-act="subdel" data-i="'+i+'" class="px-2 text-slate-400 active:text-red-600" aria-label="delete">✕</button></div>';
+      }).join('')+'</div>'
+    + '<div class="mb-4 flex gap-2"><input id="sNew" dir="auto" class="inp" placeholder="'+esc(t.subPh)+'">'
+    + '<button data-act="subadd" class="shrink-0 rounded-xl px-4 text-sm font-semibold text-white" style="background:#0f3b1f">'+esc(t.addSub)+'</button></div>';
+  if(cs.isNew){
+    html += '<div class="flex gap-2"><button data-act="cancel" class="inp text-center text-sm font-semibold">'+esc(t.cancel)+'</button>'
+      + '<button data-act="savecard" class="w-full rounded-xl py-2 text-sm font-semibold text-white" style="background:#0f3b1f">'+esc(t.save)+'</button></div>';
+  }else{
+    html += '<div class="flex gap-2"><button data-act="delcard" class="shrink-0 rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 active:bg-red-100">'+esc(t.delCard)+'</button>'
+      + '<button data-act="cancel" class="w-full rounded-xl py-2 text-sm font-semibold text-white" style="background:#0f3b1f">'+esc(t.closeBtn)+'</button></div>';
+  }
+  openSheet(html);
+  if(focusSel){ var el = $('sheetBody').querySelector(focusSel); if(el) el.focus(); }
+}
+
+function persist(){ if(cs && !cs.isNew) save(); }
+
+function addSub(){
+  var el = $('sNew'), v = el ? el.value.trim() : '';
+  if(!v) return;
+  cs.card.subs.push({id:newId('s'), text:v, done:false});
+  persist(); paintCard('#sNew');
+}
+
+function cardAct(act, b){
+  var c = cs.card, t = T();
+  if(act === 'prio'){ c.priority = b.getAttribute('data-v'); persist(); paintCard(); return true; }
+  if(act === 'file'){
+    var f = b.getAttribute('data-f'), k = c.files.indexOf(f);
+    if(k >= 0) c.files.splice(k,1); else c.files.push(f);
+    persist(); paintCard(); return true;
+  }
+  if(act === 'subtoggle'){ var s1 = c.subs[+b.getAttribute('data-i')]; if(s1) s1.done = !s1.done; persist(); paintCard(); return true; }
+  if(act === 'subdel'){ c.subs.splice(+b.getAttribute('data-i'),1); persist(); paintCard(); return true; }
+  if(act === 'subadd'){ addSub(); return true; }
+  if(act === 'delcard'){
+    if(!confirm(t.delCardQ)) return true;
+    var f2 = findCard(c.id);
+    if(f2){ f2.col.cards.splice(f2.col.cards.indexOf(f2.card),1); save(); }
+    closeSheet(); renderAll(); return true;
+  }
+  if(act === 'savecard'){
+    var title = $('kTitle').value.trim();
+    if(!title){ $('kTitle').focus(); alert(t.titleReq); return true; }
+    c.title = title; c.notes = $('kNotes').value.trim();
+    var col = state.columns[findCol(cs.colId)];
+    if(col) col.cards.unshift(c);
+    save(); closeSheet(); renderAll(); return true;
+  }
+  return false;
+}
+
+var toastTimer = 0;
+function toast(msg){
+  var el = $('toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 1800);
+}
+
+function exportText(){ return JSON.stringify(state, null, 2); }
+
+function backupSheet(){
+  var t = T();
+  var btn = 'class="w-full rounded-xl py-2 text-sm font-semibold active:opacity-80" ';
+  openSheet('<h3 class="mb-1 text-base font-bold">'+esc(t.backup)+'</h3>'
+    + '<p class="mb-2 text-xs leading-5 text-slate-500">'+esc(t.backupHint)+'</p>'
+    + '<textarea id="bkText" dir="ltr" rows="7" spellcheck="false" class="inp mb-3 text-xs" style="font-family:monospace">'+esc(exportText())+'</textarea>'
+    + '<div class="mb-2 grid grid-cols-2 gap-2">'
+    + '<button data-act="bkcopy" '+btn+'style="background:#0f3b1f;color:#fff">'+esc(t.copy)+'</button>'
+    + '<button data-act="bkdl" '+btn+'style="background:#0f3b1f;color:#fff">'+esc(t.download)+'</button>'
+    + '<button data-act="bkimp" '+btn+'style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155">'+esc(t.impText)+'</button>'
+    + '<button data-act="bkpick" '+btn+'style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155">'+esc(t.impFile)+'</button></div>'
+    + '<input id="impFile" type="file" accept=".json,application/json" class="hidden">'
+    + '<button data-act="bkreset" class="mb-3 w-full rounded-xl bg-red-50 py-2 text-sm font-semibold text-red-600 active:bg-red-100">'+esc(t.reset)+'</button>'
+    + '<button data-act="cancel" class="inp text-center text-sm font-semibold">'+esc(t.closeBtn)+'</button>');
+}
+
+function copyText(txt){
+  function fallback(){
+    var el = $('bkText');
+    if(el){ el.focus(); el.select(); try{ document.execCommand('copy'); }catch(e){} }
+    toast(T().copied);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast(T().copied); }, fallback);
+  }else fallback();
+}
+
+function downloadJSON(){
+  try{
+    var blob = new Blob([exportText()], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'zbus-board-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast(T().saved);
+  }catch(e){ copyText(exportText()); }
+}
+
+function normalize(b){
+  if(!b || !Array.isArray(b.columns) || !b.columns.length) return null;
+  var out = {v:1, lang:state.lang, dark:!!state.dark, columns:[]};
+  b.columns.forEach(function(c){
+    if(!c || !Array.isArray(c.cards)) return;
+    out.columns.push({
+      id:String(c.id || newId('f')), title:String(c.title || 'Field'), color:String(c.color || COLORS[3]), done:!!c.done,
+      cards:c.cards.map(function(k){
+        k = k || {};
+        return {
+          id:String(k.id || newId('c')), title:String(k.title || ''), notes:String(k.notes || ''),
+          priority:PRIOS.indexOf(k.priority) >= 0 ? k.priority : 'Medium',
+          files:Array.isArray(k.files) ? k.files.map(String) : [],
+          subs:Array.isArray(k.subs) ? k.subs.map(function(x){ return {id:String((x && x.id) || newId('s')), text:String((x && x.text) || ''), done:!!(x && x.done)}; }) : []
+        };
+      })
+    });
+  });
+  return out.columns.length ? out : null;
+}
+
+function doImport(text){
+  var t = T(), data = null;
+  try{ data = normalize(JSON.parse(text)); }catch(e){}
+  if(!data){ alert(t.badJson); return; }
+  if(!confirm(t.importQ)) return;
+  state = data; save(); closeSheet(); renderAll(); toast(t.imported);
+}
+
+function jumpTo(id){
+  var el = $('col-'+id);
+  if(el) el.scrollIntoView({behavior:'smooth', inline:'start', block:'nearest'});
+}
+
+/* ---------- Events ---------- */
+$('sheet').addEventListener('click', function(e){
+  var t = T();
+  if(e.target === $('sheet')){ closeSheet(); return; }
+  var sw = e.target.closest('[data-color]');
+  if(sw){ pickColor = sw.getAttribute('data-color'); $('sw').innerHTML = swatches(); return; }
+  var b = e.target.closest('[data-act]');
+  if(!b || b.disabled) return;
+  var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+  if(cs && cardAct(act, b)) return;
+
+  if(act === 'cancel'){ closeSheet(); return; }
+  if(act === 'bkcopy'){ copyText($('bkText').value); return; }
+  if(act === 'bkdl'){ downloadJSON(); return; }
+  if(act === 'bkimp'){ doImport($('bkText').value); return; }
+  if(act === 'bkpick'){ $('impFile').click(); return; }
+  if(act === 'bkreset'){
+    if(!confirm(t.resetQ)) return;
+    var keepLang = state.lang, keepDark = state.dark;
+    state = makeDefault(); state.lang = keepLang; state.dark = keepDark;
+    save(); closeSheet(); renderAll(); toast(t.resetDone);
+    return;
+  }
+
+  if(act === 'savecol'){
+    var name = $('cName').value.trim();
+    if(!name){ $('cName').focus(); alert(t.nameReq); return; }
+    var done = $('cDone').checked;
+    if(id){
+      var c = state.columns[findCol(id)];
+      c.title = name; c.color = pickColor; c.done = done;
+    }else{
+      id = newId('f');
+      state.columns.push({id:id, title:name, color:pickColor, done:done, cards:[]});
+    }
+    save(); closeSheet(); renderAll();
+    setTimeout(function(){ jumpTo(id); }, 50);
+    return;
+  }
+
+  if(act === 'earlier' || act === 'later'){
+    var cid = $('sheetBody').querySelector('[data-act="savecol"]').getAttribute('data-id');
+    var i = findCol(cid), j = act === 'earlier' ? i-1 : i+1;
+    if(i < 0 || j < 0 || j >= state.columns.length) return;
+    var tmp = state.columns[i]; state.columns[i] = state.columns[j]; state.columns[j] = tmp;
+    save(); closeSheet(); renderAll();
+    setTimeout(function(){ jumpTo(cid); }, 50);
+    return;
+  }
+
+  if(act === 'delcol'){
+    var did = $('sheetBody').querySelector('[data-act="savecol"]').getAttribute('data-id');
+    var di = findCol(did);
+    if(state.columns.length <= 1){ alert(t.lastCol); return; }
+    var msg = state.columns[di].cards.length ? t.delConfirm : t.delOk;
+    if(!confirm(msg)) return;
+    state.columns.splice(di, 1);
+    save(); closeSheet(); renderAll();
+    return;
+  }
+});
+
+$('board').addEventListener('click', function(e){
+  var ed = e.target.closest('[data-edit]');
+  if(ed){ colSheet(ed.getAttribute('data-edit')); return; }
+  var ac = e.target.closest('[data-addcard]');
+  if(ac){ openCard(ac.getAttribute('data-addcard'), null); return; }
+  if(e.target.closest('[data-addcol]')){ colSheet(null); return; }
+  if(Date.now() - lastDrag < 450) return;
+  var cardEl = e.target.closest('article[data-id]');
+  if(cardEl) openCard(null, cardEl.getAttribute('data-id'));
+});
+
+$('pills').addEventListener('click', function(e){
+  if(e.target.closest('[data-addcol]')){ colSheet(null); return; }
+  var b = e.target.closest('[data-jump]');
+  if(b) jumpTo(b.getAttribute('data-jump'));
+});
+
+$('themeBtn').addEventListener('click', function(){ state.dark = !state.dark; save(); applyTheme(); });
+$('backupBtn').addEventListener('click', backupSheet);
+$('sheetBody').addEventListener('change', function(e){
+  if(e.target.id !== 'impFile' || !e.target.files || !e.target.files[0]) return;
+  var r = new FileReader();
+  r.onload = function(){ doImport(String(r.result)); };
+  r.readAsText(e.target.files[0]);
+});
+$('langBtn').addEventListener('click', function(){
+  state.lang = state.lang === 'fa' ? 'en' : 'fa';
+  save(); renderAll();
+});
+$('search').addEventListener('input', function(e){ filters.q = e.target.value.trim(); renderBoard(); });
+$('fPrio').addEventListener('change', function(e){ filters.prio = e.target.value; renderBoard(); });
+$('fFile').addEventListener('change', function(e){ filters.file = e.target.value; renderBoard(); });
+
+$('sheetBody').addEventListener('input', function(e){
+  var fld = e.target.getAttribute && e.target.getAttribute('data-fld');
+  if(!cs || !fld) return;
+  if(fld === 'title'){ if(cs.isNew || e.target.value.trim()){ cs.card.title = e.target.value; persist(); } }
+  if(fld === 'notes'){ cs.card.notes = e.target.value; persist(); }
+});
+$('sheetBody').addEventListener('change', function(e){
+  if(!cs || e.target.id !== 'kMove') return;
+  var to = e.target.value, tc = state.columns[findCol(to)];
+  if(!tc) return;
+  moveCard(cs.card.id, cs.colId, to, tc.cards.length ? tc.cards[0].id : '');
+  cs.colId = to; paintCard();
+});
+$('sheetBody').addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && e.target.id === 'sNew'){ e.preventDefault(); if(cs) addSub(); }
+});
+
+renderAll();
+})();
+</script>
+</body>
+</html>

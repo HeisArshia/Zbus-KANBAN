@@ -1,0 +1,27 @@
+{
+  "name": "ZBUS Board | بورد زی‌بس",
+  "short_name": "ZBUS Board",
+  "description": "ZBUS project Kanban & pre-launch checklist",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "fa",
+  "dir": "rtl",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f3b1f",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='110'%20fill='%230f3b1f'/%3E%3Ctext%20x='256'%20y='350'%20font-family='Arial,sans-serif'%20font-size='300'%20font-weight='700'%20fill='%23fff'%20text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='110'%20fill='%230f3b1f'/%3E%3Ctext%20x='256'%20y='350'%20font-family='Arial,sans-serif'%20font-size='300'%20font-weight='700'%20fill='%23fff'%20text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
